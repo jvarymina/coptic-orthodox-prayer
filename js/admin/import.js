@@ -4,7 +4,7 @@ import * as A from './store.js';
 import { picker, blocksEditor, fail } from './admin.js';
 
 export async function importPage(page) {
-  page('رفع محتوى (نسخة 2)', `<div class="box"><label>نوع الملف</label><select id="type">
+  page('رفع محتوى (نسخة 3)', `<div class="box"><label>نوع الملف</label><select id="type">
       <option value="json">JSON</option><option value="txt">TXT</option><option value="pdf">PDF</option><option value="sqlite">SQLite (.db)</option></select>
     <label>الملف</label><input type="file" id="file"><div id="pick"></div></div>
     <div id="map"></div><div id="preview"></div>`);

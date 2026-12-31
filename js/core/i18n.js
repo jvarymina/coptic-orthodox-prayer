@@ -14,7 +14,7 @@ const D = {
   toUser:['عرض كمستخدم','User view'], toAdmin:['الرجوع للأدمن','Admin view'], install:['تثبيت','Install'],
   offline:['أنت غير متصل. يظهر المحتوى المحمّل فقط.','Offline. Only downloaded content is shown.'],
   setup:['الموقع لم يُربط بـFirebase بعد.','Firebase is not connected yet.'],
-  openBook:['فتح الكتاب','Open book'], notFound:['غير موجود','Not found'], error:['حدث خطأ','Something went wrong'], update:['تحديث','Update']
+  contents:['الفهرس','Contents'], openBook:['فتح الكتاب','Open book'], notFound:['غير موجود','Not found'], error:['حدث خطأ','Something went wrong'], update:['تحديث','Update']
 };
 export const t = k => D[k]?.[prefs.lang === 'en' ? 1 : 0] ?? k;
 export const label = o => (prefs.lang === 'en' ? o.en || o.ar : o.ar || o.en);

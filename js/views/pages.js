@@ -51,21 +51,72 @@ async function downloadBar(catId, subId) {
   };
 }
 
+const isRole = v => /^(ال)?(كاهن|شماس|شعب|مرتل|أسقف)$/.test(v);
+const short = v => v.length > 24 ? v.split(':')[0].slice(0, 24) : v;
+// النص المصدر كتل طويلة: نقسمه لفقرات قصيرة عند نهايات الجمل (للعرض فقط)
+export function paragraphs(text) {
+  return String(text).replace(/\*\*/g, "").split(/\n+/).flatMap(line => {
+    const out = []; let cur = '';
+    for (const sentence of line.split(/(?<=[.؟!])\s+/)) {
+      cur += (cur ? ' ' : '') + sentence;
+      if (cur.length >= 90) { out.push(cur); cur = ''; }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }).filter(x => x.trim());
+}
+function bindToc() {
+  const bar = $('.toc'), menu = $('#list'), toggle = $('#menu'), chips = bar.querySelector('.chips');
+  const open = v => { menu.hidden = !v; toggle.setAttribute('aria-expanded', v); };
+  bar.onclick = e => {
+    if (e.target.closest('#menu')) return open(menu.hidden);
+    const go = e.target.dataset.go;
+    if (go === undefined) return;
+    open(false);
+    document.getElementById('part-' + go).scrollIntoView({ behavior:'smooth' });
+  };
+  // تمييز القسم الذي تقرؤه الآن
+  const seen = new IntersectionObserver(entries => {
+    for (const en of entries) if (en.isIntersecting) {
+      const chip = chips.querySelector(`[data-go="${en.target.id.slice(5)}"]`);
+      if (!chip) continue;
+      chips.querySelector('.on')?.classList.remove('on');
+      chip.classList.add('on');
+      chips.scrollTo({ left: chips.scrollLeft + chip.getBoundingClientRect().left - chips.getBoundingClientRect().left - chips.clientWidth / 2 + chip.offsetWidth / 2, behavior:'smooth' });
+    }
+  }, { rootMargin:'-30% 0px -65% 0px' });
+  app().querySelectorAll('.part').forEach(el => seen.observe(el));
+}
+
 export async function reader(id) {
   const p = await C.getPrayer(id);
   if (!p) return notFound();
   S.saveLast({ id: p.id, title: p.title });
-  const blocks = (p.blocks || []).map(b => `<div class="verse">${b.speaker ? `<span class="who">${esc(b.speaker)}</span>` : ''}${
-    ['ar','cop','en'].filter(l => prefs.show[l] && b[l]).map(l => `<div lang="${l}">${esc(b[l])}</div>`).join('')}</div>`).join('');
+  const data = p.blocks || [];
+  // اللغات الموجودة فعلًا في هذه الصلاة؛ لو لغة واحدة لا نعرض اختيارات
+  const langs = ['ar','cop','en'].filter(l => data.some(b => b[l]));
+  const shown = langs.filter(l => prefs.show[l]);
+  const visible = shown.length ? shown : langs;
+  const toc = [];
+  const sections = data.map((b, i) => {
+    const who = (b.speaker || '').trim(), role = isRole(who);
+    if (who && !role) toc.push({ i, title: who });
+    const body = visible.filter(l => b[l]).map(l => `<div lang="${l}">${paragraphs(b[l]).map(x => `<p>${esc(x)}</p>`).join('')}</div>`).join('');
+    return `<section class="part" id="part-${i}">${who ? (role ? `<span class="who">${esc(who)}</span>` : `<h2>${esc(who)}</h2>`) : ''}${body}</section>`;
+  }).join('');
   app().innerHTML = `<h1>${esc(p.title)}</h1>
-    <div class="actions">
-      ${['ar','cop','en'].map(l => `<label class="check"><input type="checkbox" data-l="${l}" ${prefs.show[l] ? 'checked' : ''}>${t({ar:'arabic',cop:'coptic',en:'english'}[l])}</label>`).join('')}
+    ${toc.length > 1 ? `<div class="toc"><button class="btn" id="menu" aria-expanded="false">☰ ${t('contents')}</button>
+      <div class="chips">${toc.map(x => `<button data-go="${x.i}">${esc(short(x.title))}</button>`).join('')}</div>
+      <div class="menu" id="list" hidden>${toc.map(x => `<button data-go="${x.i}">${esc(x.title)}</button>`).join('')}</div></div>` : ''}
+    <div class="actions tools">
+      ${langs.length > 1 ? langs.map(l => `<label class="check"><input type="checkbox" data-l="${l}" ${prefs.show[l] ? 'checked' : ''}>${t({ar:'arabic',cop:'coptic',en:'english'}[l])}</label>`).join('') : ''}
       <button class="btn alt" id="minus" dir="ltr">A-</button><button class="btn alt" id="plus" dir="ltr">A+</button>
       <button class="btn alt" id="fav" hidden></button>
     </div>
     ${safeUrl(p.fileUrl) ? `<a class="btn" href="${esc(p.fileUrl)}" target="_blank" rel="noopener">📄 ${t('openBook')}</a>` : ''}
-    ${blocks}`;
+    ${sections}`;
   app().querySelectorAll('[data-l]').forEach(i => i.onchange = () => { savePrefs({ show:{ ...prefs.show, [i.dataset.l]: i.checked } }); S.syncSettings(); reader(id); });
+  if (toc.length > 1) bindToc();
   const resize = d => { savePrefs({ size: Math.min(34, Math.max(15, prefs.size + d)) }); S.syncSettings(); };
   $('#minus').onclick = () => resize(-2); $('#plus').onclick = () => resize(2);
   if (S.session.user) {
