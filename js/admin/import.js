@@ -4,7 +4,7 @@ import * as A from './store.js';
 import { picker, blocksEditor, fail } from './admin.js';
 
 export async function importPage(page) {
-  page('رفع محتوى (نسخة 3)', `<div class="box"><label>نوع الملف</label><select id="type">
+  page('رفع محتوى (نسخة 4)', `<div class="box"><label>نوع الملف</label><select id="type">
       <option value="json">JSON</option><option value="txt">TXT</option><option value="pdf">PDF</option><option value="sqlite">SQLite (.db)</option></select>
     <label>الملف</label><input type="file" id="file"><div id="pick"></div></div>
     <div id="map"></div><div id="preview"></div>`);
@@ -43,14 +43,14 @@ export async function importPage(page) {
       $('#cols').innerHTML = `<p class="small muted">عدد الصفوف: ${database.count(t)}</p><pre class="small" dir="ltr" style="overflow:auto;max-height:180px">${esc(
         [names.join(' | '), ...database.sample(t).map(r => r.map(v => String(v).slice(0, 60)).join(' | '))].join('\n'))}</pre>` +
         sel('group', 'عمود العنوان (الصفوف المتشابهة تصبح صلاة واحدة)') + sel('group2', 'عمود عنوان ثانٍ (مثل رقم الإصحاح)') +
-        sel('order', 'عمود الترتيب') + sel('ar', 'النص العربي') + sel('cop', 'النص القبطي') + sel('en', 'النص الإنجليزي') + sel('speaker', 'القائل');
+        sel('order', 'عمود الترتيب') + sel('ar', 'النص العربي') + sel('cop', 'النص القبطي') + sel('arcop', 'القبطي المعرّب') + sel('en', 'النص الإنجليزي') + sel('speaker', 'القائل');
     };
     $('#table').onchange = cols; cols();
     $('#extract').onclick = () => {
       const v = id => $('#' + id).value;
-      if (!v('ar') && !v('cop') && !v('en')) return toast('اختر عمود نص واحد على الأقل');
+      if (!v('ar') && !v('arcop') && !v('cop') && !v('en')) return toast('اختر عمود نص واحد على الأقل');
       try {
-        items = database.extract({ table: v('table'), group: [v('group'), v('group2')], order: v('order'), ar: v('ar'), cop: v('cop'), en: v('en'), speaker: v('speaker') });
+        items = database.extract({ table: v('table'), group: [v('group'), v('group2')], order: v('order'), ar: v('ar'), cop: v('cop'), arcop: v('arcop'), en: v('en'), speaker: v('speaker') });
         preview();
       } catch (e) { fail(e); }
     };

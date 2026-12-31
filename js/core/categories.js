@@ -8,7 +8,8 @@ export const CATEGORIES = [
     s('midnight2','نصف الليل - الخدمة الثانية','Midnight II'), s('midnight3','نصف الليل - الخدمة الثالثة','Midnight III'),
     s('other','صلوات أخرى','Other Prayers') ]},
   { id:'kholagy', icon:'✝️', ar:'الخولاجي والقداسات', en:'Liturgies', subs:[
-    s('basil','القداس الباسيلي','St Basil'), s('gregory','القداس الغريغوري','St Gregory'), s('cyril','القداس الكيرلسي','St Cyril') ]},
+    s('vespers_incense','رفع بخور عشية','Vespers Incense'), s('matins_incense','رفع بخور باكر','Matins Incense'), s('offering','تقديم الحمل','Offertory'),
+    s('basil','القداس الباسيلي','St Basil'), s('gregory','القداس الغريغوري','St Gregory'), s('cyril','القداس الكيرلسي','St Cyril'), s('fraction','صلوات القسمة','Fractions') ]},
   { id:'psalmody', icon:'🎼', ar:'الإبصلمودية', en:'Psalmody', subs:[
     s('annual','السنوية','Annual'), s('kiahk','كيهك','Kiahk'), s('lent','الصوم الكبير','Great Lent'),
     s('nayrouz','النيروز والصليب','Nayrouz & Cross'), s('nativity','الميلاد والغطاس','Nativity & Theophany'),
@@ -24,7 +25,10 @@ export const CATEGORIES = [
     .map((ar,i)=>s('m'+(i+1), ar, ['Thout','Paopi','Hathor','Koiak','Tobi','Meshir','Paremhat','Parmouti','Pashons','Paoni','Epip','Mesori','Nasie'][i])) },
   { id:'occasions', icon:'⛪', ar:'المناسبات والطقوس', en:'Occasions & Rites', subs:[
     s('pascha','أسبوع الآلام','Holy Week'), s('major','الأعياد السيدية الكبرى','Major Feasts'),
-    s('minor','الأعياد السيدية الصغرى','Minor Feasts'), s('rites','الطقوس الكنسية','Church Rites') ]},
+    s('minor','الأعياد السيدية الصغرى','Minor Feasts'), s('rites','الطقوس الكنسية','Church Rites'),
+    s('unction','صلوات القنديل','Unction'), s('laqqan','صلوات اللقان','Lakkan'), s('prostration','صلوات السجدة','Prostration') ]},
+  { id:'treasures', icon:'🏛️', ar:'كنوز كنيستنا', en:'Church Treasures', subs:[
+    s('history','تاريخ الكنيسة','Church History'), s('fathers','أقوال الآباء','Sayings of the Fathers'), s('praises','مدايح القديسين','Saints Praises') ]},
   { id:'library', icon:'📚', ar:'المكتبة', en:'Library', subs:[
     s('books','الكتب','Books'), s('references','المراجع','References') ]}
 ];

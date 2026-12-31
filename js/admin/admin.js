@@ -35,6 +35,7 @@ export function blocksEditor(el, blocks) {
       <input data-k="speaker" placeholder="القائل (كاهن / شماس / شعب)" value="${esc(b.speaker)}">
       <label>عربي</label><textarea data-k="ar">${esc(b.ar)}</textarea>
       <label>قبطي</label><textarea data-k="cop" dir="ltr">${esc(b.cop)}</textarea>
+      <label>قبطي معرّب</label><textarea data-k="arcop">${esc(b.arcop)}</textarea>
       <label>English</label><textarea data-k="en" dir="ltr">${esc(b.en)}</textarea>
       <div class="actions"><button type="button" class="btn alt" data-a="up">↑</button><button type="button" class="btn alt" data-a="down">↓</button>
       <button type="button" class="btn danger" data-a="del">حذف الفقرة</button></div></div>`).join('') +
@@ -70,7 +71,7 @@ async function editor(source, id) {
   const submit = async (publishIt, button) => {
     const fileUrl = $('#file').value.trim();
     const p = { id: id || undefined, title: $('#title').value.trim(), order: $('#order').value, fileUrl, ...pick(),
-      blocks: blocks.filter(b => b.ar || b.cop || b.en) };
+      blocks: blocks.filter(b => b.ar || b.arcop || b.cop || b.en) };
     if (!p.title || !p.subId) return toast('اكتب العنوان واختر القسم الفرعي');
     if (fileUrl && !safeUrl(fileUrl)) return toast('الرابط لازم يبدأ بـ https');
     if (!p.blocks.length && !fileUrl) return toast('أضف نصًا أو رابط ملف');

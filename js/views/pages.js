@@ -18,7 +18,7 @@ export async function category(catId) {
   const c = (await C.categories()).find(x => x.id === catId);
   if (!c) return notFound();
   app().innerHTML = `<h1>${esc(label(c))}</h1>` +
-    (c.subs.map(s => `<div class="row"><a href="#/s/${esc(c.id)}/${esc(s.id)}">${esc(label(s))}</a></div>`).join('') || empty());
+    (c.subs.length ? `<div class="grid">${c.subs.map(s => `<a class="tile" href="#/s/${esc(c.id)}/${esc(s.id)}"><b>${esc(c.icon)}</b>${esc(label(s))}</a>`).join('')}</div>` : empty());
 }
 
 export async function sub(catId, subId) {
@@ -66,25 +66,25 @@ export function paragraphs(text) {
   }).filter(x => x.trim());
 }
 function bindToc() {
-  const bar = $('.toc'), menu = $('#list'), toggle = $('#menu'), chips = bar.querySelector('.chips');
+  const menu = $('#list'), toggle = $('#menu'), now = $('#now');
   const open = v => { menu.hidden = !v; toggle.setAttribute('aria-expanded', v); };
-  bar.onclick = e => {
-    if (e.target.closest('#menu')) return open(menu.hidden);
+  toggle.onclick = () => open(menu.hidden);
+  menu.onclick = e => {
     const go = e.target.dataset.go;
     if (go === undefined) return;
     open(false);
+    now.textContent = e.target.textContent;
     document.getElementById('part-' + go).scrollIntoView({ behavior:'smooth' });
   };
-  // تمييز القسم الذي تقرؤه الآن
+  // القايمة تعرض القسم الذي تقرؤه الآن
   const seen = new IntersectionObserver(entries => {
     for (const en of entries) if (en.isIntersecting) {
-      const chip = chips.querySelector(`[data-go="${en.target.id.slice(5)}"]`);
-      if (!chip) continue;
-      chips.querySelector('.on')?.classList.remove('on');
-      chip.classList.add('on');
-      chips.scrollTo({ left: chips.scrollLeft + chip.getBoundingClientRect().left - chips.getBoundingClientRect().left - chips.clientWidth / 2 + chip.offsetWidth / 2, behavior:'smooth' });
+      const item = menu.querySelector(`[data-go="${en.target.id.slice(5)}"]`);
+      if (!item) continue;
+      menu.querySelector('.on')?.classList.remove('on');
+      item.classList.add('on'); now.textContent = item.textContent;
     }
-  }, { rootMargin:'-30% 0px -65% 0px' });
+  }, { rootMargin:'-35% 0px -60% 0px' });
   app().querySelectorAll('.part').forEach(el => seen.observe(el));
 }
 
@@ -94,7 +94,7 @@ export async function reader(id) {
   S.saveLast({ id: p.id, title: p.title });
   const data = p.blocks || [];
   // اللغات الموجودة فعلًا في هذه الصلاة؛ لو لغة واحدة لا نعرض اختيارات
-  const langs = ['ar','cop','en'].filter(l => data.some(b => b[l]));
+  const langs = ['ar','arcop','cop','en'].filter(l => data.some(b => b[l]));
   const shown = langs.filter(l => prefs.show[l]);
   const visible = shown.length ? shown : langs;
   const toc = [];
@@ -102,20 +102,25 @@ export async function reader(id) {
     const who = (b.speaker || '').trim(), role = isRole(who);
     if (who && !role) toc.push({ i, title: who });
     const body = visible.filter(l => b[l]).map(l => `<div lang="${l}">${paragraphs(b[l]).map(x => `<p>${esc(x)}</p>`).join('')}</div>`).join('');
-    return `<section class="part" id="part-${i}">${who ? (role ? `<span class="who">${esc(who)}</span>` : `<h2>${esc(who)}</h2>`) : ''}${body}</section>`;
+    return `<section class="part" id="part-${i}">${who ? (role ? `<span class="who">${esc(who)}</span>` : `<h2>${esc(who)}</h2>`) : ''}<div class="cols n${visible.filter(l => b[l]).length}">${body}</div></section>`;
   }).join('');
   app().innerHTML = `<h1>${esc(p.title)}</h1>
-    ${toc.length > 1 ? `<div class="toc"><button class="btn" id="menu" aria-expanded="false">☰ ${t('contents')}</button>
-      <div class="chips">${toc.map(x => `<button data-go="${x.i}">${esc(short(x.title))}</button>`).join('')}</div>
-      <div class="menu" id="list" hidden>${toc.map(x => `<button data-go="${x.i}">${esc(x.title)}</button>`).join('')}</div></div>` : ''}
-    <div class="actions tools">
-      ${langs.length > 1 ? langs.map(l => `<label class="check"><input type="checkbox" data-l="${l}" ${prefs.show[l] ? 'checked' : ''}>${t({ar:'arabic',cop:'coptic',en:'english'}[l])}</label>`).join('') : ''}
-      <button class="btn alt" id="minus" dir="ltr">A-</button><button class="btn alt" id="plus" dir="ltr">A+</button>
-      <button class="btn alt" id="fav" hidden></button>
+    <div class="panel">
+      ${toc.length > 1 ? `<button id="menu" class="select" aria-expanded="false"><span id="now">${esc(toc[0].title)}</span><i>⌄</i></button>
+        <div class="menu" id="list" hidden>${toc.map(x => `<button data-go="${x.i}">${esc(x.title)}</button>`).join('')}</div>` : ''}
+      <div class="pills">
+        ${[['ar','ع'],['arcop','م'],['cop','ق'],['en','E']].map(([l, ch]) => `<button data-l="${l}" title="${t({ar:'arabic',arcop:'arcop',cop:'coptic',en:'english'}[l])}"
+          class="${visible.includes(l) ? 'on' : ''}" aria-pressed="${visible.includes(l)}" ${langs.includes(l) ? '' : 'disabled'}>${ch}</button>`).join('')}
+        <button id="minus" dir="ltr">A-</button><button id="plus" dir="ltr">A+</button><button id="fav" hidden></button>
+      </div>
     </div>
     ${safeUrl(p.fileUrl) ? `<a class="btn" href="${esc(p.fileUrl)}" target="_blank" rel="noopener">📄 ${t('openBook')}</a>` : ''}
     ${sections}`;
-  app().querySelectorAll('[data-l]').forEach(i => i.onchange = () => { savePrefs({ show:{ ...prefs.show, [i.dataset.l]: i.checked } }); S.syncSettings(); reader(id); });
+  app().querySelectorAll('[data-l]').forEach(btn => btn.onclick = () => {
+    const l = btn.dataset.l;
+    if (visible.length === 1 && visible[0] === l) return; // لازم لغة واحدة على الأقل
+    savePrefs({ show:{ ...prefs.show, [l]: !visible.includes(l) } }); S.syncSettings(); reader(id);
+  });
   if (toc.length > 1) bindToc();
   const resize = d => { savePrefs({ size: Math.min(34, Math.max(15, prefs.size + d)) }); S.syncSettings(); };
   $('#minus').onclick = () => resize(-2); $('#plus').onclick = () => resize(2);
@@ -123,7 +128,7 @@ export async function reader(id) {
     let on = false;
     try { on = await S.isFavorite(p.id); } catch {}
     const b = $('#fav'); if (!b) return;
-    const draw = () => b.textContent = (on ? '★ ' + t('unfav') : '☆ ' + t('fav'));
+    const draw = () => { b.textContent = on ? '★' : '☆'; b.title = on ? t('unfav') : t('fav'); b.classList.toggle('on', on); };
     b.hidden = false; draw();
     b.onclick = async () => { try { await S.setFavorite(p, !on); on = !on; draw(); } catch { toast(t('error')); } };
   }
@@ -192,7 +197,7 @@ export async function account() {
 
 const opt = (v, cur, txt) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${txt}</option>`;
 const settingsHtml = () => `<div class="box"><h2>${t('settings')}</h2>
-  <label>${t('theme')}</label><select id="theme">${opt('light', prefs.theme, t('light'))}${opt('dark', prefs.theme, t('dark'))}</select>
+  <label>${t('theme')}</label><select id="theme">${opt('light', prefs.theme, t('light'))}${opt('warm', prefs.theme, t('warm'))}${opt('dark', prefs.theme, t('dark'))}</select>
   <label>${t('language')}</label><select id="lang">${opt('ar', prefs.lang, 'العربية')}${opt('en', prefs.lang, 'English')}</select></div>`;
 function bindSettings() {
   $('#theme').onchange = e => { savePrefs({ theme: e.target.value }); S.syncSettings(); };

@@ -1,7 +1,7 @@
 // تحويل الملفات إلى قائمة صلوات: [{title, order, blocks:[{speaker, ar, cop, en}]}]
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
 const block = b => typeof b === 'string' ? { ar: b.trim() } : {
-  speaker: String(b.speaker ?? ''), ar: String(b.ar ?? b.arabic ?? b.text ?? ''), cop: String(b.cop ?? b.coptic ?? ''), en: String(b.en ?? b.english ?? '')
+  speaker: String(b.speaker ?? ''), ar: String(b.ar ?? b.arabic ?? b.text ?? ''), cop: String(b.cop ?? b.coptic ?? ''), en: String(b.en ?? b.english ?? ''), arcop: String(b.arcop ?? b.coptic_arabic ?? '')
 };
 const paragraphs = text => text.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).map(block);
 const baseName = f => f.name.replace(/\.[^.]+$/, '');
@@ -75,8 +75,8 @@ export async function openSqlite(file) {
         const row = Object.fromEntries(names.map((n, i) => [n, r[i]]));
         const title = map.group.filter(Boolean).map(g => row[g]).filter(v => v !== null && v !== '').join(' - ') || map.table;
         if (!groups.has(title)) groups.set(title, []);
-        const b = block({ speaker: row[map.speaker], ar: row[map.ar], cop: row[map.cop], en: row[map.en] });
-        if (b.ar || b.cop || b.en) groups.get(title).push(b);
+        const b = block({ speaker: row[map.speaker], ar: row[map.ar], cop: row[map.cop], en: row[map.en], arcop: row[map.arcop] });
+        if (b.ar || b.arcop || b.cop || b.en) groups.get(title).push(b);
       }
       return [...groups].filter(([, b]) => b.length).map(([title, blocks], order) => ({ title, order, blocks }));
     },
