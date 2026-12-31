@@ -20,7 +20,14 @@ export async function importPage(page) {
     $('#map').innerHTML = ''; $('#preview').innerHTML = '<p class="muted">جارٍ قراءة الملف…</p>';
     try {
       database?.close(); database = null;
-      if (type === 'sqlite') { database = await P.openSqlite(file); $('#preview').innerHTML = ''; return mapping(); }
+      if (type === 'sqlite') {
+        database = await P.openSqlite(file); $('#preview').innerHTML = '';
+        const ready = database.auto();
+        if (!ready) return mapping();
+        items = ready;
+        $('#map').innerHTML = '<div class="box">✅ تم التعرف على ملف الأجبية: كل صلاة ستنزل في قسمها تلقائيًا، ولا تحتاج لاختيار القسم.</div>';
+        return preview();
+      }
       items = type === 'pdf' ? await P.parsePdf(file) : type === 'json' ? P.parseJson(await file.text(), name) : P.parseTxt(await file.text(), name);
       preview();
     } catch (err) { $('#preview').innerHTML = ''; fail(err); }
@@ -74,13 +81,13 @@ export async function importPage(page) {
         return preview(limit);
       }
       const where = pick();
-      if (!where.subId) return toast('اختر القسم الفرعي');
+      if (!where.subId && !items.every(p => p.target)) return toast('اختر القسم الفرعي');
       if (a === 'publish' && !confirm(`هل راجعت النصوص وتريد نشر ${items.length} عنصر؟`)) return;
       box.querySelectorAll('button').forEach(b => b.disabled = true);
       const total = items.length; let done = 0;
       try {
         while (items.length) {
-          const p = { ...items[0], ...where, order: done };
+          const p = { ...items[0], ...where, order: done, ...(items[0].target && { ...items[0].target, order: items[0].order }) };
           await (a === 'publish' ? A.publish(p) : A.savePending(p));
           items.shift();
           $('#progress').textContent = `تم ${++done} من ${total}`;

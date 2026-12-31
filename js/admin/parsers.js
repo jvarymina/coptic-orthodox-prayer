@@ -55,6 +55,18 @@ export async function openSqlite(file) {
     columns: t => rows(`PRAGMA table_info(${q(t)})`).map(r => r[1]),
     sample: t => rows(`SELECT * FROM ${q(t)} LIMIT 3`),
     count: t => rows(`SELECT COUNT(*) FROM ${q(t)}`)[0][0],
+    // تعرّف تلقائي على قاعدة الأجبية: كل ساعة تصبح صلاة في قسمها
+    auto() {
+      if (!tables.includes('agpeya_hours') || !tables.includes('agpeya_sections')) return null;
+      const subs = ['prime','third','sixth','ninth','vespers','compline','veil','midnight1','midnight2','midnight3','other'];
+      const sections = rows('SELECT hour_id, title, body FROM agpeya_sections ORDER BY hour_id, seq');
+      return rows('SELECT hour_id, seq, title, intro FROM agpeya_hours ORDER BY seq').map(([id, seq, title, intro]) => {
+        const n = Number(String(id).split('_')[1]) - 1;
+        const blocks = sections.filter(r => r[0] === id && r[2]).map(r => block({ speaker: r[1], ar: r[2] }));
+        if (intro) blocks.unshift(block({ speaker: 'مقدمة', ar: intro }));
+        return { id, title, order: Number(seq), blocks, target: { categoryId: 'agpeya', subId: subs[n] || 'other' } };
+      });
+    },
     // map: {table, group:[أعمدة], order, ar, cop, en, speaker}
     extract(map) {
       const names = this.columns(map.table), groups = new Map();
