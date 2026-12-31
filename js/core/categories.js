@@ -9,7 +9,8 @@ export const CATEGORIES = [
     s('other','صلوات أخرى','Other Prayers') ]},
   { id:'kholagy', icon:'✝️', ar:'الخولاجي والقداسات', en:'Liturgies', subs:[
     s('vespers_incense','رفع بخور عشية','Vespers Incense'), s('matins_incense','رفع بخور باكر','Matins Incense'), s('offering','تقديم الحمل','Offertory'),
-    s('basil','القداس الباسيلي','St Basil'), s('gregory','القداس الغريغوري','St Gregory'), s('cyril','القداس الكيرلسي','St Cyril'), s('fraction','صلوات القسمة','Fractions') ]},
+    s('basil','القداس الباسيلي','St Basil'), s('gregory','القداس الغريغوري','St Gregory'), s('cyril','القداس الكيرلسي','St Cyril'), s('fraction','صلوات القسمة','Fractions'),
+    s('doxologies','ذكصولوجيات','Doxologies'), s('occasion_hymns','ألحان المناسبات والأعياد','Feast Hymns'), s('general','صلوات عامة','General Prayers') ]},
   { id:'psalmody', icon:'🎼', ar:'الإبصلمودية', en:'Psalmody', subs:[
     s('annual','السنوية','Annual'), s('kiahk','كيهك','Kiahk'), s('lent','الصوم الكبير','Great Lent'),
     s('nayrouz','النيروز والصليب','Nayrouz & Cross'), s('nativity','الميلاد والغطاس','Nativity & Theophany'),

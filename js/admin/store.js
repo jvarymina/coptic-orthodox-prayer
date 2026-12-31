@@ -19,7 +19,7 @@ export function split(item) {
     if (used + n > MAX) { parts.push([]); used = 0; }
     parts.at(-1).push(b); used += n;
   }
-  return parts.map((blocks, i) => ({ ...item, id: i ? newId() : item.id, title: `${item.title} (${i + 1})`, order: (item.order || 0) + i / 1000, blocks }));
+  return parts.map((blocks, i) => ({ ...item, id: i ? `${item.id}_${i + 1}` : item.id, title: `${item.title} (${i + 1})`, order: (item.order || 0) + i / 1000, blocks }));
 }
 
 const clean = p => ({
@@ -42,6 +42,30 @@ export async function publish(item) {
     b.delete(ref('pendingContent', p.id));
     log(b, old ? 'update' : 'publish', data.title);
     await b.commit();
+  }
+}
+
+// نشر جماعي للملفات المعروفة: معرفات ثابتة، فإعادة الرفع تحدّث ولا تكرر
+export async function publishMany(items, onProgress) {
+  const queue = items.flatMap(split);
+  let done = 0;
+  while (done < queue.length) {
+    const group = []; let bytes = 0;
+    while (done + group.length < queue.length && group.length < 40) {
+      const p = queue[done + group.length], n = size(p);
+      if (group.length && bytes + n > 2500000) break;
+      group.push(p); bytes += n;
+    }
+    const b = fs.writeBatch(db), indexes = {}, version = Date.now();
+    for (const p of group) {
+      const data = clean(p);
+      b.set(ref('prayers', p.id), { ...data, published:true, version, updatedAt: stamp() });
+      (indexes[data.categoryId] ||= {})[p.id] = JSON.stringify({ title: data.title, sub: data.subId, order: data.order, version });
+    }
+    for (const [cat, entries] of Object.entries(indexes)) b.set(ref('index', cat), { items: entries }, { merge:true });
+    log(b, 'bulk-publish', `${group.length} عنصر`);
+    await b.commit();
+    onProgress(done += group.length, queue.length);
   }
 }
 
@@ -70,7 +94,7 @@ export async function remove(p, collection = 'prayers') {
   await b.commit();
 }
 
-export const listBy = (collection, catId) => list(fs.query(col(collection), fs.where('categoryId', '==', catId), fs.limit(500)));
+export const listBy = (collection, catId, subId) => list(fs.query(col(collection), fs.where('categoryId', '==', catId), fs.where('subId', '==', subId), fs.limit(500)));
 export const get = (collection, id) => read(collection, id);
 export const pending = () => list(fs.query(col('pendingContent'), fs.limit(100)));
 export const suggestions = () => list(fs.query(col('suggestions'), fs.orderBy('at', 'desc'), fs.limit(100)));

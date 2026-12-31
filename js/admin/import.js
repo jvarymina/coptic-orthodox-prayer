@@ -4,7 +4,7 @@ import * as A from './store.js';
 import { picker, blocksEditor, fail } from './admin.js';
 
 export async function importPage(page) {
-  page('رفع محتوى (نسخة 4)', `<div class="box"><label>نوع الملف</label><select id="type">
+  page('رفع محتوى (نسخة 5)', `<div class="box"><label>نوع الملف</label><select id="type">
       <option value="json">JSON</option><option value="txt">TXT</option><option value="pdf">PDF</option><option value="sqlite">SQLite (.db)</option></select>
     <label>الملف</label><input type="file" id="file"><div id="pick"></div></div>
     <div id="map"></div><div id="preview"></div>`);
@@ -25,7 +25,7 @@ export async function importPage(page) {
         const ready = database.auto();
         if (!ready) return mapping();
         items = ready;
-        $('#map').innerHTML = '<div class="box">✅ تم التعرف على ملف الأجبية: كل صلاة ستنزل في قسمها تلقائيًا، ولا تحتاج لاختيار القسم.</div>';
+        $('#map').innerHTML = '<div class="box">✅ تم التعرف على الملف: كل صلاة ستنزل في قسمها تلقائيًا، ولا تحتاج لاختيار القسم.</div>';
         return preview();
       }
       items = type === 'pdf' ? await P.parsePdf(file) : type === 'json' ? P.parseJson(await file.text(), name) : P.parseTxt(await file.text(), name);
@@ -86,6 +86,10 @@ export async function importPage(page) {
       box.querySelectorAll('button').forEach(b => b.disabled = true);
       const total = items.length; let done = 0;
       try {
+        if (a === 'publish' && items.every(p => p.target && p.id)) {
+          await A.publishMany(items.map(p => ({ ...p, ...p.target })), (n, all) => $('#progress').textContent = `تم ${n} من ${all} — لا تغلق الصفحة`);
+          items = [];
+        }
         while (items.length) {
           const p = { ...items[0], ...where, order: done, ...(items[0].target && { ...items[0].target, order: items[0].order }) };
           await (a === 'publish' ? A.publish(p) : A.savePending(p));

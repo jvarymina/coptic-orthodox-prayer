@@ -98,12 +98,18 @@ export async function reader(id) {
   const shown = langs.filter(l => prefs.show[l]);
   const visible = shown.length ? shown : langs;
   const toc = [];
-  const sections = data.map((b, i) => {
+  // الفقرات التي بلا عنوان تنضم لكارت القسم السابق
+  const cards = [];
+  data.forEach((b, i) => {
     const who = (b.speaker || '').trim(), role = isRole(who);
     if (who && !role) toc.push({ i, title: who });
-    const body = visible.filter(l => b[l]).map(l => `<div lang="${l}">${paragraphs(b[l]).map(x => `<p>${esc(x)}</p>`).join('')}</div>`).join('');
-    return `<section class="part" id="part-${i}">${who ? (role ? `<span class="who">${esc(who)}</span>` : `<h2>${esc(who)}</h2>`) : ''}<div class="cols n${visible.filter(l => b[l]).length}">${body}</div></section>`;
-  }).join('');
+    const body = visible.filter(l => b[l]).map(l => `<div lang="${l}">${paragraphs(b[l]).map(x => `<p>${esc(x)}</p>`).join('')}</div>`);
+    const html = (role ? `<span class="who">${esc(who)}</span>` : '') + (b.note ? `<span class="who">${esc(b.note)}</span>` : '')
+      + (body.length ? `<div class="cols n${body.length}">${body.join('')}</div>` : '');
+    if ((who && !role) || !cards.length) cards.push(`<section class="part" id="part-${i}">${who && !role ? `<h2>${esc(who)}</h2>` : ''}<div class="line">${html}</div>`);
+    else cards[cards.length - 1] += `<div class="line">${html}</div>`;
+  });
+  const sections = cards.map(c => c + '</section>').join('');
   app().innerHTML = `<h1>${esc(p.title)}</h1>
     <div class="panel">
       ${toc.length > 1 ? `<button id="menu" class="select" aria-expanded="false"><span id="now">${esc(toc[0].title)}</span><i>⌄</i></button>

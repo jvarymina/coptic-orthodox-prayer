@@ -71,3 +71,4 @@ body.admin{padding-bottom:16px}
 #banner:not(:empty){background:var(--accent);color:#fff;padding:8px 14px;text-align:center;font-size:14px}
 #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 18px;border-radius:20px;opacity:0;pointer-events:none;transition:.3s;max-width:90vw;z-index:9}
 #toast.show{opacity:1}
+.line+.line{margin-top:14px}.part .who{margin-bottom:6px}

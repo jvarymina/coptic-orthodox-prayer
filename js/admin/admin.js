@@ -33,6 +33,7 @@ export function blocksEditor(el, blocks) {
   const draw = () => {
     el.innerHTML = blocks.slice(0, shown).map((b, i) => `<div class="box" data-i="${i}">
       <input data-k="speaker" placeholder="القائل (كاهن / شماس / شعب)" value="${esc(b.speaker)}">
+      <input data-k="note" placeholder="إرشاد طقسي (اختياري)" value="${esc(b.note)}">
       <label>عربي</label><textarea data-k="ar">${esc(b.ar)}</textarea>
       <label>قبطي</label><textarea data-k="cop" dir="ltr">${esc(b.cop)}</textarea>
       <label>قبطي معرّب</label><textarea data-k="arcop">${esc(b.arcop)}</textarea>
@@ -71,7 +72,7 @@ async function editor(source, id) {
   const submit = async (publishIt, button) => {
     const fileUrl = $('#file').value.trim();
     const p = { id: id || undefined, title: $('#title').value.trim(), order: $('#order').value, fileUrl, ...pick(),
-      blocks: blocks.filter(b => b.ar || b.arcop || b.cop || b.en) };
+      blocks: blocks.filter(b => b.ar || b.arcop || b.cop || b.en || b.note || b.speaker) };
     if (!p.title || !p.subId) return toast('اكتب العنوان واختر القسم الفرعي');
     if (fileUrl && !safeUrl(fileUrl)) return toast('الرابط لازم يبدأ بـ https');
     if (!p.blocks.length && !fileUrl) return toast('أضف نصًا أو رابط ملف');
@@ -92,7 +93,7 @@ async function content() {
   const pick = await picker($('#pick'));
   const load = async () => {
     const { categoryId, subId } = pick();
-    const items = (await A.listBy('prayers', categoryId)).filter(p => p.subId === subId).sort((a, b) => a.order - b.order);
+    const items = (await A.listBy('prayers', categoryId, subId)).sort((a, b) => a.order - b.order);
     const list = $('#list'); if (!list) return;
     list.innerHTML = items.map(p => `<div class="row" data-id="${esc(p.id)}"><a href="#/admin/edit/prayers/${esc(p.id)}">${esc(p.title)}${p.published ? '' : ' <span class="muted">(غير منشور)</span>'}</a>
       <button class="btn alt" data-a="toggle">${p.published ? 'إلغاء النشر' : 'نشر'}</button><button class="btn danger" data-a="del">حذف</button></div>`).join('') || none;

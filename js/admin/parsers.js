@@ -1,8 +1,49 @@
 // تحويل الملفات إلى قائمة صلوات: [{title, order, blocks:[{speaker, ar, cop, en}]}]
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
 const block = b => typeof b === 'string' ? { ar: b.trim() } : {
-  speaker: String(b.speaker ?? ''), ar: String(b.ar ?? b.arabic ?? b.text ?? ''), cop: String(b.cop ?? b.coptic ?? ''), en: String(b.en ?? b.english ?? ''), arcop: String(b.arcop ?? b.coptic_arabic ?? '')
+  speaker: String(b.speaker ?? ''), ar: String(b.ar ?? b.arabic ?? b.text ?? ''), cop: String(b.cop ?? b.coptic ?? ''), en: String(b.en ?? b.english ?? ''), arcop: String(b.arcop ?? b.coptic_arabic ?? ''), note: String(b.note ?? '')
 };
+// قاعدة core: القداسات بترتيبها، وباقي الألحان كل واحد صلاة مستقلة
+const tidy = v => String(v ?? '').replace(/\u00a0+/g, ' ').replace(/^\s*\*\s*/, '').trim();
+function liturgy(rows) {
+  const texts = new Map(), titles = new Map();
+  for (const [id, folder, comment, silent, instruction, ar, arcop, cop, en] of rows('SELECT prayer_id, folder, is_title_or_comment, is_sary, instruction, arabic, arabic_coptic, coptic, english FROM prayer_contents ORDER BY prayer_id, folder, seq')) {
+    const hint = /^[\d.]*$/.test(tidy(instruction)) ? '' : tidy(instruction);
+    const b = { speaker:'', ar: tidy(ar), arcop: tidy(arcop), cop: tidy(cop), en: tidy(en), note: hint };
+    if (Number(comment)) { b.note = [hint, b.ar].filter(Boolean).join(' - '); b.ar = b.arcop = b.cop = b.en = ''; }
+    if (Number(silent)) b.note = ['(سرًّا)', b.note].filter(Boolean).join(' ');
+    if (!b.ar && !b.arcop && !b.cop && !b.en && !b.note) continue;
+    const key = folder + '/' + id;
+    if (!texts.has(key)) texts.set(key, []);
+    texts.get(key).push(b);
+  }
+  for (const [id, folder, title] of rows('SELECT prayer_id, folder, title_ar FROM prayers')) titles.set(folder + '/' + id, tidy(title));
+
+  const order = new Map();
+  for (const [index, title, path, note] of rows('SELECT index_id, title, resolved_path, instruction FROM index_prayers ORDER BY index_id, seq')) {
+    const m = /prayers\/(\w+)\/(\w+)\.json/.exec(path || '');
+    const found = m ? texts.get(m[1] + '/' + m[2]) : null;
+    const blocks = found ? found.map(b => ({ ...b })) : [{ speaker:'', ar:'', arcop:'', cop:'', en:'', note: path ? 'النص غير متوفر في الملف' : 'تُقرأ من القطمارس أو السنكسار حسب اليوم' }];
+    blocks[0].speaker = tidy(title) || titles.get(m?.[1] + '/' + m?.[2]) || 'صلاة';
+    if (tidy(note)) blocks[0].note = [tidy(note), blocks[0].note].filter(Boolean).join(' - ');
+    if (!order.has(index)) order.set(index, []);
+    order.get(index).push(...blocks);
+  }
+
+  const out = [];
+  const days = [['sun_1','الأحد الأول'], ['sun_2','الأحد الثاني'], ['sat','السبت'], ['others','باقي أيام الأسبوع']];
+  for (const [prefix, name, subId] of [['basily','القداس الباسيلي','basil'], ['gergory','القداس الغريغوري','gregory'], ['hamal','تقديم الحمل','offering']])
+    days.forEach(([day, label], i) => {
+      const blocks = order.get(`${prefix}_sanawy_${day}`);
+      if (blocks) out.push({ id:`lit_${prefix}_${day}`, title:`${name} - سنوي (${label})`, order:i, blocks, target:{ categoryId:'kholagy', subId } });
+    });
+  const folders = { baker:'doxologies', monasbat:'occasion_hymns', normal:'general' };
+  for (const [key, blocks] of texts) {
+    const [folder, id] = key.split('/');
+    if (folders[folder]) out.push({ id:`kh_${folder}_${id}`, title: titles.get(key) || `صلاة ${id}`, order: Number(id) || 0, blocks, target:{ categoryId:'kholagy', subId: folders[folder] } });
+  }
+  return out;
+}
 const paragraphs = text => text.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).map(block);
 const baseName = f => f.name.replace(/\.[^.]+$/, '');
 
@@ -57,6 +98,7 @@ export async function openSqlite(file) {
     count: t => rows(`SELECT COUNT(*) FROM ${q(t)}`)[0][0],
     // تعرّف تلقائي على قاعدة الأجبية: كل ساعة تصبح صلاة في قسمها
     auto() {
+      if (tables.includes('prayer_contents') && tables.includes('index_prayers')) return liturgy(rows);
       if (!tables.includes('agpeya_hours') || !tables.includes('agpeya_sections')) return null;
       const subs = ['prime','third','sixth','ninth','vespers','compline','veil','midnight1','midnight2','midnight3','other'];
       const sections = rows('SELECT hour_id, title, body FROM agpeya_sections ORDER BY hour_id, seq');
