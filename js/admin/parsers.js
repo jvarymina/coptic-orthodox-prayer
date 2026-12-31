@@ -1,0 +1,73 @@
+// تحويل الملفات إلى قائمة صلوات: [{title, order, blocks:[{speaker, ar, cop, en}]}]
+const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
+const block = b => typeof b === 'string' ? { ar: b.trim() } : {
+  speaker: String(b.speaker ?? ''), ar: String(b.ar ?? b.arabic ?? b.text ?? ''), cop: String(b.cop ?? b.coptic ?? ''), en: String(b.en ?? b.english ?? '')
+};
+const paragraphs = text => text.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).map(block);
+const baseName = f => f.name.replace(/\.[^.]+$/, '');
+
+export function parseJson(text, name) {
+  const data = JSON.parse(text);
+  const items = Array.isArray(data) ? data : data.prayers || data.items || [data];
+  return items.map((p, i) => ({
+    title: String(p.title ?? p.name ?? `${name} ${i + 1}`), order: Number(p.order ?? i),
+    blocks: (p.blocks || p.verses || (p.text ? paragraphs(p.text) : [p])).map(block)
+  }));
+}
+// في ملف TXT: السطر الذي يبدأ بـ # يبدأ صلاة جديدة، والسطر الفارغ يفصل الفقرات
+export function parseTxt(text, name) {
+  const out = []; let title = name, lines = [];
+  const flush = () => { const blocks = paragraphs(lines.join('\n')); if (blocks.length) out.push({ title, order: out.length, blocks }); lines = []; };
+  for (const line of text.replace(/\r/g, '').split('\n')) {
+    if (line.startsWith('#')) { flush(); title = line.replace(/^#+\s*/, '') || name; } else lines.push(line);
+  }
+  flush();
+  return out;
+}
+export async function parsePdf(file) {
+  const pdfjs = await import(CDN + 'pdf.js/4.4.168/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = CDN + 'pdf.js/4.4.168/pdf.worker.min.mjs';
+  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+  const blocks = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const content = await (await doc.getPage(n)).getTextContent();
+    const text = content.items.map(i => i.str + (i.hasEOL ? '\n' : '')).join('').normalize('NFKC').trim();
+    if (text) blocks.push({ ar: text });
+  }
+  return blocks.length ? [{ title: baseName(file), order: 0, blocks }] : [];
+}
+
+async function sqlite() {
+  if (!window.initSqlJs) await new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = CDN + 'sql.js/1.10.3/sql-wasm.js'; s.onload = ok; s.onerror = no; document.head.append(s);
+  });
+  return window.initSqlJs({ locateFile: f => CDN + 'sql.js/1.10.3/' + f });
+}
+const q = name => '"' + String(name).replace(/"/g, '""') + '"';
+// يفتح القاعدة في ذاكرة المتصفح فقط؛ الملف الأصلي لا يتغير
+export async function openSqlite(file) {
+  const SQL = await sqlite();
+  const db = new SQL.Database(new Uint8Array(await file.arrayBuffer()));
+  const rows = sql => db.exec(sql)[0]?.values || [];
+  const tables = rows("SELECT name FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name").map(r => r[0]);
+  return {
+    tables,
+    columns: t => rows(`PRAGMA table_info(${q(t)})`).map(r => r[1]),
+    sample: t => rows(`SELECT * FROM ${q(t)} LIMIT 3`),
+    count: t => rows(`SELECT COUNT(*) FROM ${q(t)}`)[0][0],
+    // map: {table, group:[أعمدة], order, ar, cop, en, speaker}
+    extract(map) {
+      const names = this.columns(map.table), groups = new Map();
+      const res = rows(`SELECT * FROM ${q(map.table)}${map.order ? ' ORDER BY ' + q(map.order) : ''}`);
+      for (const r of res) {
+        const row = Object.fromEntries(names.map((n, i) => [n, r[i]]));
+        const title = map.group.filter(Boolean).map(g => row[g]).filter(v => v !== null && v !== '').join(' - ') || map.table;
+        if (!groups.has(title)) groups.set(title, []);
+        const b = block({ speaker: row[map.speaker], ar: row[map.ar], cop: row[map.cop], en: row[map.en] });
+        if (b.ar || b.cop || b.en) groups.get(title).push(b);
+      }
+      return [...groups].filter(([, b]) => b.length).map(([title, blocks], order) => ({ title, order, blocks }));
+    },
+    close: () => db.close()
+  };
+}

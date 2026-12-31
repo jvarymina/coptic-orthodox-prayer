@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    // الأدمن = من له مستند في admins (يُنشأ يدويًا من Console فقط)
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+
+    match /admins/{uid} { allow get: if signedIn() && request.auth.uid == uid; allow write: if false; }
+
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+      match /{document=**} { allow read, write: if signedIn() && request.auth.uid == uid; }
+    }
+
+    match /prayers/{id} {
+      allow read: if resource == null || resource.data.published == true || isAdmin();
+      allow write: if isAdmin();
+    }
+    match /index/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /subcategories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /books/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    match /suggestions/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.status == 'new';
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /pendingContent/{id} { allow read, write: if isAdmin(); }
+    match /contentVersions/{id} { allow read, create: if isAdmin(); }
+    match /adminLogs/{id} { allow read: if isAdmin(); allow create: if isAdmin() && request.resource.data.uid == request.auth.uid; }
+  }
+}
