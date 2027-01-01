@@ -1,7 +1,7 @@
 // غيّر الرقم عند كل تحديث للكود
-const VERSION = 'cop-v7';
+const VERSION = 'cop-v8';
 const SHELL = ['./','index.html','offline.html','manifest.json','css/style.css','icons/icon-192.png','icons/icon-512.png',
-  'js/app.js','js/firebase-config.js','js/core/categories.js','js/core/content.js','js/core/firebase.js','js/core/i18n.js',
+  'js/app.js','js/firebase-config.js','js/core/categories.js','js/core/content.js','js/core/dates.js','js/core/firebase.js','js/core/i18n.js',
   'js/core/local.js','js/core/prefs.js','js/core/session.js','js/core/ui.js','js/views/pages.js','js/views/drawer.js'];
 const CDN = ['https://www.gstatic.com','https://fonts.googleapis.com','https://fonts.gstatic.com'];
 

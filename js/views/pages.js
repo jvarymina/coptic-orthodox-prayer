@@ -2,6 +2,7 @@ import { $, esc, toast, normalize, safeUrl } from '../core/ui.js';
 import { t, label } from '../core/i18n.js';
 import { prefs, savePrefs } from '../core/prefs.js';
 import * as C from '../core/content.js';
+import { dateCard } from '../core/dates.js';
 import * as S from '../core/session.js';
 
 const app = () => $('#app');
@@ -10,7 +11,7 @@ const rows = items => items.map(i => `<div class="row"><a href="#/read/${esc(i.i
 
 export async function home() {
   const [cats, last] = await Promise.all([C.categories(), S.remoteLast()]);
-  app().innerHTML = (last ? `<div class="row">📌<a href="#/read/${esc(last.id)}">${t('continue')}: ${esc(last.title)}</a></div>` : '') +
+  app().innerHTML = dateCard(prefs.lang) + (last ? `<div class="row">📌<a href="#/read/${esc(last.id)}">${t('continue')}: ${esc(last.title)}</a></div>` : '') +
     `<div class="grid">${cats.map(c => `<a class="tile" href="#/c/${esc(c.id)}"><b>${esc(c.icon)}</b>${esc(label(c))}</a>`).join('')}</div>`;
 }
 
