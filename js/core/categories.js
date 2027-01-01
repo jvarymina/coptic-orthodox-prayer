@@ -17,9 +17,7 @@ export const CATEGORIES = [
   { id:'bible', icon:'📖', ar:'الكتاب المقدس', en:'Bible', subs:[
     s('old','العهد القديم','Old Testament'), s('new','العهد الجديد','New Testament'),
     s('tafseer','التفاسير','Commentaries'), s('intros','مقدمات الأسفار','Book Introductions') ]},
-  { id:'katameros', icon:'📜', ar:'القطمارس', en:'Katameros', subs:[
-    s('days','قراءات الأيام','Daily Readings'), s('sundays','قراءات الآحاد','Sundays'),
-    s('lent','الصوم الكبير','Great Lent'), s('pentecost','الخمسين','Pentecost'), s('occasions','المناسبات','Occasions') ]},
+  { id:'katameros', icon:'📜', ar:'القطمارس', en:'Katameros', subs:[ s('days','قراءات اليوم','Today\'s Readings') ]},
   { id:'synaxarion', icon:'👑', ar:'السنكسار', en:'Synaxarion', subs:
     ['توت','بابه','هاتور','كيهك','طوبه','أمشير','برمهات','برموده','بشنس','بؤونه','أبيب','مسرى','النسيء']
     .map((ar,i)=>s('m'+(i+1), ar, ['Thout','Paopi','Hathor','Koiak','Tobi','Meshir','Paremhat','Parmouti','Pashons','Paoni','Epip','Mesori','Nasie'][i])) },

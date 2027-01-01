@@ -81,3 +81,4 @@ body.admin{padding-bottom:16px}
 .chapters a{border:1px solid var(--line);border-radius:10px;text-align:center;padding:8px 0}
 .chapters a::before{content:none}
 #around{justify-content:space-between}
+.part .who.center{text-align:center}

@@ -16,6 +16,7 @@ export async function home() {
 }
 
 export async function category(catId) {
+  if (catId === 'katameros') return location.replace('#/katameros');
   const c = (await C.categories()).find(x => x.id === catId);
   if (!c) return notFound();
   app().innerHTML = `<h1>${esc(label(c))}</h1>` +
@@ -23,6 +24,7 @@ export async function category(catId) {
 }
 
 export async function sub(catId, subId) {
+  if (catId === 'katameros') return location.replace('#/katameros');
   const c = (await C.categories()).find(x => x.id === catId), s = c?.subs.find(x => x.id === subId);
   if (!s) return notFound();
   const items = (await C.getIndex(catId)).filter(i => i.sub === subId);
