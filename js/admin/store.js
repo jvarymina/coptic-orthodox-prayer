@@ -49,11 +49,13 @@ export async function publish(item) {
 export async function publishMany(items, onProgress) {
   const queue = items.flatMap(split);
   let done = 0;
+  // دفعات صغيرة لأن حد العملية في Firestore يشمل الفهارس أيضًا؛ ولو رُفضت دفعة نصغّرها
+  let max = 20;
   while (done < queue.length) {
     const group = []; let bytes = 0;
-    while (done + group.length < queue.length && group.length < 40) {
+    while (done + group.length < queue.length && group.length < max) {
       const p = queue[done + group.length], n = size(p);
-      if (group.length && bytes + n > 2500000) break;
+      if (group.length && bytes + n > 900000) break;
       group.push(p); bytes += n;
     }
     const b = fs.writeBatch(db), indexes = {}, version = Date.now();
@@ -64,7 +66,12 @@ export async function publishMany(items, onProgress) {
     }
     for (const [cat, entries] of Object.entries(indexes)) b.set(ref('index', cat), { items: entries }, { merge:true });
     log(b, 'bulk-publish', `${group.length} عنصر`);
-    await b.commit();
+    try { await b.commit(); }
+    catch (e) {
+      if (group.length === 1 || e.code === 'permission-denied' || e.code === 'resource-exhausted') throw e;
+      max = Math.ceil(group.length / 2);
+      continue;
+    }
     onProgress(done += group.length, queue.length);
   }
 }
