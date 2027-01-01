@@ -32,7 +32,10 @@ export async function getIndex(catId) {
   }
   return sort((await local.get('meta', 'index:' + catId))?.value || []);
 }
-const sort = a => a.sort((x, y) => (x.order ?? 0) - (y.order ?? 0) || x.title.localeCompare(y.title, 'ar', { numeric:true }));
+// نسخ الأيام القديمة من القداسات لا تظهر، ويبقى قداس واحد باسمه فقط
+const tidy = a => a.filter(i => !/^lit_[a-z]+_(sun_1|sun_2|sat)(_\d+)?$/.test(i.id))
+  .map(i => /^lit_[a-z]+_others/.test(i.id) ? { ...i, title: i.title.replace(/ - سنوي \([^)]*\)/, '') } : i);
+const sort = a => tidy(a).sort((x, y) => (x.order ?? 0) - (y.order ?? 0) || x.title.localeCompare(y.title, 'ar', { numeric:true }));
 
 export async function getPrayer(id) {
   if (db && navigator.onLine) {

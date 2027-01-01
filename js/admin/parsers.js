@@ -31,12 +31,11 @@ function liturgy(rows) {
   }
 
   const out = [];
-  const days = [['sun_1','الأحد الأول'], ['sun_2','الأحد الثاني'], ['sat','السبت'], ['others','باقي أيام الأسبوع']];
-  for (const [prefix, name, subId] of [['basily','القداس الباسيلي','basil'], ['gergory','القداس الغريغوري','gregory'], ['hamal','تقديم الحمل','offering']])
-    days.forEach(([day, label], i) => {
-      const blocks = order.get(`${prefix}_sanawy_${day}`);
-      if (blocks) out.push({ id:`lit_${prefix}_${day}`, title:`${name} - سنوي (${label})`, order:i, blocks, target:{ categoryId:'kholagy', subId } });
-    });
+  // قداس واحد لكل نوع: ترتيب الأيام السنوية العادية
+  [['basily','القداس الباسيلي','basil'], ['gergory','القداس الغريغوري','gregory'], ['hamal','تقديم الحمل','offering']].forEach(([prefix, name, subId]) => {
+    const blocks = order.get(`${prefix}_sanawy_others`)?.filter(b => b.ar || b.arcop || b.cop || b.en || !/النص غير متوفر|تُقرأ من القطمارس/.test(b.note));
+    if (blocks) out.push({ id:`lit_${prefix}_others`, title:name, order:0, blocks, target:{ categoryId:'kholagy', subId } });
+  });
   const folders = { baker:'doxologies', monasbat:'occasion_hymns', normal:'general' };
   for (const [key, blocks] of texts) {
     const [folder, id] = key.split('/');

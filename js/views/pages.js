@@ -92,7 +92,9 @@ export async function reader(id) {
   const p = await C.getPrayer(id);
   if (!p) return notFound();
   S.saveLast({ id: p.id, title: p.title });
-  const data = p.blocks || [];
+  // نخفي الأجزاء التي لا نص لها في الملف
+  const data = (p.blocks || []).filter(b => b.ar || b.arcop || b.cop || b.en || !/النص غير متوفر|تُقرأ من القطمارس/.test(b.note || ''));
+  const title = /^lit_[a-z]+_others/.test(p.id) ? p.title.replace(/ - سنوي \([^)]*\)/, '') : p.title;
   // اللغات الموجودة فعلًا في هذه الصلاة؛ لو لغة واحدة لا نعرض اختيارات
   const langs = ['ar','arcop','cop','en'].filter(l => data.some(b => b[l]));
   const shown = langs.filter(l => prefs.show[l]);
@@ -110,7 +112,7 @@ export async function reader(id) {
     else cards[cards.length - 1] += `<div class="line">${html}</div>`;
   });
   const sections = cards.map(c => c + '</section>').join('');
-  app().innerHTML = `<h1>${esc(p.title)}</h1>
+  app().innerHTML = `<h1>${esc(title)}</h1>
     <div class="panel">
       ${toc.length > 1 ? `<button id="menu" class="select" aria-expanded="false"><span id="now">${esc(toc[0].title)}</span><i>⌄</i></button>
         <div class="menu" id="list" hidden>${toc.map(x => `<button data-go="${x.i}">${esc(x.title)}</button>`).join('')}</div>` : ''}
