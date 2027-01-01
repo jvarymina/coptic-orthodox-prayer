@@ -5,9 +5,10 @@ import { configured, initFirebase } from './core/firebase.js';
 import { session, setUserView, watchAuth } from './core/session.js';
 import * as P from './views/pages.js';
 import { katameros } from './views/katameros.js';
+import { synaxarion } from './views/synaxarion.js';
 import { closeDrawer } from './views/drawer.js';
 
-const routes = { katameros, '':P.home, c:P.category, s:P.sub, read:P.reader, search:P.search, favorites:P.favorites, downloads:P.downloads, account:P.account };
+const routes = { katameros, synaxarion, '':P.home, c:P.category, s:P.sub, read:P.reader, search:P.search, favorites:P.favorites, downloads:P.downloads, account:P.account };
 const adminMode = () => session.isAdmin && !session.userView;
 
 function chrome() {

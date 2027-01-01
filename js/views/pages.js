@@ -16,6 +16,7 @@ export async function home() {
 }
 
 export async function category(catId) {
+  if (catId === 'synaxarion') return location.replace('#/synaxarion');
   if (catId === 'katameros') return location.replace('#/katameros');
   const c = (await C.categories()).find(x => x.id === catId);
   if (!c) return notFound();
@@ -24,6 +25,7 @@ export async function category(catId) {
 }
 
 export async function sub(catId, subId) {
+  if (catId === 'synaxarion') return location.replace('#/synaxarion');
   if (catId === 'katameros') return location.replace('#/katameros');
   const c = (await C.categories()).find(x => x.id === catId), s = c?.subs.find(x => x.id === subId);
   if (!s) return notFound();

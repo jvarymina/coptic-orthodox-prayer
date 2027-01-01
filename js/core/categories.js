@@ -18,9 +18,7 @@ export const CATEGORIES = [
     s('old','العهد القديم','Old Testament'), s('new','العهد الجديد','New Testament'),
     s('tafseer','التفاسير','Commentaries'), s('intros','مقدمات الأسفار','Book Introductions') ]},
   { id:'katameros', icon:'📜', ar:'القطمارس', en:'Katameros', subs:[ s('days','قراءات اليوم','Today\'s Readings') ]},
-  { id:'synaxarion', icon:'👑', ar:'السنكسار', en:'Synaxarion', subs:
-    ['توت','بابه','هاتور','كيهك','طوبه','أمشير','برمهات','برموده','بشنس','بؤونه','أبيب','مسرى','النسيء']
-    .map((ar,i)=>s('m'+(i+1), ar, ['Thout','Paopi','Hathor','Koiak','Tobi','Meshir','Paremhat','Parmouti','Pashons','Paoni','Epip','Mesori','Nasie'][i])) },
+  { id:'synaxarion', icon:'👑', ar:'السنكسار', en:'Synaxarion', subs:[ s('today','سنكسار اليوم','Today\'s Synaxarion') ]},
   { id:'occasions', icon:'⛪', ar:'المناسبات والطقوس', en:'Occasions & Rites', subs:[
     s('pascha','أسبوع الآلام','Holy Week'), s('major','الأعياد السيدية الكبرى','Major Feasts'),
     s('minor','الأعياد السيدية الصغرى','Minor Feasts'), s('rites','الطقوس الكنسية','Church Rites') ]},

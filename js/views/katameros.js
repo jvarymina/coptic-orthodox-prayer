@@ -3,10 +3,10 @@ import { $, esc } from '../core/ui.js';
 import { coptic, MONTHS } from '../core/dates.js';
 import { prefs, savePrefs } from '../core/prefs.js';
 import { paragraphs } from './pages.js';
+import { dayPicker, bindDayPicker } from './daypicker.js';
 
-const DAY = 86400000;
-const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const pad = n => String(n).padStart(2, '0');
+const DAY = 86400000;
 const serial = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY;
 // عيد القيامة حسب الحساب الشرقي (صالح من 1900 إلى 2099)
 export function pascha(y) {
@@ -31,11 +31,8 @@ async function load(p) {
   return found ? { rows: found, name: p.name } : p.fallback ? load(p.fallback) : { rows:[], name: p.name };
 }
 
-let timer;
 export async function katameros(chosen) {
-  clearTimeout(timer);
-  const today = new Date(), date = /^\d{4}-\d\d-\d\d$/.test(chosen || '') ? new Date(chosen + 'T12:00') : today;
-  const go = d => location.hash = iso(d) === iso(new Date()) ? '#/katameros' : '#/katameros/' + iso(d);
+  const date = dayPicker.date(chosen);
   const c = coptic(date), p = pick(date);
   let data = { rows:[], name: p.name }, failed = false;
   if (!p.missing) try { data = await load(p); } catch { failed = true; }
@@ -49,28 +46,12 @@ export async function katameros(chosen) {
     else cards.push({ title, ref, body });
   }
   $('#app').innerHTML = `<h1>القطمارس</h1>
-    <div class="box"><input type="date" id="day" value="${iso(date)}">
-      <div class="actions" style="justify-content:space-between"><button class="btn alt" id="prev">→ السابق</button>
-      <button class="btn" id="now">اليوم</button><button class="btn alt" id="next">التالي ←</button></div>
-      <div class="center"><b style="color:var(--accent)">${c.day} ${MONTHS[c.month]} ${c.year} للشهداء</b><br><span class="small muted">${esc(data.name || '')}</span></div></div>
+    ${dayPicker(date, `<b style="color:var(--accent)">${c.day} ${MONTHS[c.month]} ${c.year} للشهداء</b><br><span class="small muted">${esc(data.name || '')}</span>`)}
     ${p.missing ? `<div class="box center">${esc(p.missing)}</div>` : failed ? '<div class="box center">تعذر تحميل القراءات. تأكد من الاتصال.</div>' : ''}
     ${cards.length ? `<div class="actions"><button class="btn alt" id="minus" dir="ltr">A-</button><button class="btn alt" id="plus" dir="ltr">A+</button></div>` : ''}
     ${cards.map(k => `<section class="part">${k.title ? `<h2>${esc(k.title)}</h2>` : ''}${k.ref ? `<span class="who center">${esc(k.ref)}</span>` : ''}<div lang="ar">${(k.intro || '') + k.body}</div></section>`).join('')}`;
 
-  $('#day').onchange = e => e.target.value && go(new Date(e.target.value + 'T12:00'));
-  $('#prev').onclick = () => go(new Date(date.getTime() - DAY));
-  $('#next').onclick = () => go(new Date(date.getTime() + DAY));
-  $('#now').onclick = () => go(new Date());
+  bindDayPicker('katameros', date, chosen);
   const size = d => savePrefs({ size: Math.min(34, Math.max(15, prefs.size + d)) });
   if ($('#plus')) { $('#plus').onclick = () => size(2); $('#minus').onclick = () => size(-2); }
-  // عند منتصف الليل تتغير قراءات اليوم تلقائيًا
-  if (!chosen) {
-    const opened = iso(today);
-    const check = () => {
-      if (!/^#\/katameros\/?$/.test(location.hash)) return;
-      if (iso(new Date()) !== opened) return dispatchEvent(new Event('rerender'));
-      timer = setTimeout(check, 30000);
-    };
-    timer = setTimeout(check, 30000);
-  }
 }
