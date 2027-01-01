@@ -43,6 +43,18 @@ function liturgy(rows) {
   }
   return out;
 }
+// الكتاب المقدس: كل إصحاح عنصر واحد
+function bible(rows) {
+  const books = new Map(rows('SELECT book_num, name_ar, testament FROM bible_books').map(([n, name, t]) => [n, { name, sub: t === 'new' ? 'new' : 'old' }]));
+  const chapters = new Map();
+  for (const [b, c, v, text] of rows('SELECT book_num, chapter, verse, text FROM bible_verses ORDER BY book_num, chapter, verse')) {
+    const id = `bible_${b}_${c}`, book = books.get(b);
+    if (!book) continue;
+    if (!chapters.has(id)) chapters.set(id, { id, title:`${book.name} ${c}`, order: Number(b) * 1000 + Number(c), blocks:[], target:{ categoryId:'bible', subId: book.sub } });
+    chapters.get(id).blocks.push(block({ ar: `(${v}) ${text}` }));
+  }
+  return [...chapters.values()];
+}
 const paragraphs = text => text.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).map(block);
 const baseName = f => f.name.replace(/\.[^.]+$/, '');
 
@@ -97,6 +109,7 @@ export async function openSqlite(file) {
     count: t => rows(`SELECT COUNT(*) FROM ${q(t)}`)[0][0],
     // تعرّف تلقائي على قاعدة الأجبية: كل ساعة تصبح صلاة في قسمها
     auto() {
+      if (tables.includes('bible_books') && tables.includes('bible_verses')) return bible(rows);
       if (tables.includes('prayer_contents') && tables.includes('index_prayers')) return liturgy(rows);
       if (!tables.includes('agpeya_hours') || !tables.includes('agpeya_sections')) return null;
       const subs = ['prime','third','sixth','ninth','vespers','compline','veil','midnight1','midnight2','midnight3','other'];

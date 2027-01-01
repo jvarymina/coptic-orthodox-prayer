@@ -4,7 +4,7 @@ import * as A from './store.js';
 import { picker, blocksEditor, fail } from './admin.js';
 
 export async function importPage(page) {
-  page('رفع محتوى (نسخة 7)', `<div class="box"><label>نوع الملف</label><select id="type">
+  page('رفع محتوى (نسخة 9)', `<div class="box"><label>نوع الملف</label><select id="type">
       <option value="json">JSON</option><option value="txt">TXT</option><option value="pdf">PDF</option><option value="sqlite">SQLite (.db)</option></select>
     <label>الملف</label><input type="file" id="file"><div id="pick"></div></div>
     <div id="map"></div><div id="preview"></div>`);
@@ -25,7 +25,7 @@ export async function importPage(page) {
         const ready = database.auto();
         if (!ready) {
           // لا نعرض ربط الأعمدة إلا لو طلبه الأدمن
-          $('#map').innerHTML = '<div class="box">⚠️ هذا الملف غير مدعوم تلقائيًا بعد. المدعوم الآن: agpeya.db و core.db.<div class="actions"><button class="btn alt" id="manual">ربط يدوي (متقدم)</button></div></div>';
+          $('#map').innerHTML = '<div class="box">⚠️ هذا الملف غير مدعوم تلقائيًا بعد. المدعوم الآن: agpeya.db و core.db و bible.db.<div class="actions"><button class="btn alt" id="manual">ربط يدوي (متقدم)</button></div></div>';
           $('#manual').onclick = mapping;
           return;
         }

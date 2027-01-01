@@ -26,6 +26,17 @@ export async function sub(catId, subId) {
   const c = (await C.categories()).find(x => x.id === catId), s = c?.subs.find(x => x.id === subId);
   if (!s) return notFound();
   const items = (await C.getIndex(catId)).filter(i => i.sub === subId);
+  if (items.length && items.every(i => /^bible_\d+_\d+$/.test(i.id))) {
+    const books = new Map();
+    for (const i of items) {
+      const [, b, ch] = i.id.split('_');
+      if (!books.has(b)) books.set(b, { name: i.title.replace(/ \d+$/, ''), chapters:[] });
+      books.get(b).chapters.push([ch, i.id]);
+    }
+    app().innerHTML = `<h1>${esc(label(s))}</h1><div class="actions" id="dl"></div>` + [...books.values()].map(b =>
+      `<details name="book"><summary>${esc(b.name)}</summary><div class="chapters">${b.chapters.map(([n, id]) => `<a href="#/read/${esc(id)}">${esc(n)}</a>`).join('')}</div></details>`).join('');
+    return downloadBar(catId, subId);
+  }
   let shown = 50;
   app().innerHTML = `<h1>${esc(label(s))}</h1><div class="actions" id="dl"></div><div id="list"></div>
     <button class="btn alt" id="more">+</button>`;
@@ -124,7 +135,13 @@ export async function reader(id) {
       </div>
     </div>
     ${safeUrl(p.fileUrl) ? `<a class="btn" href="${esc(p.fileUrl)}" target="_blank" rel="noopener">📄 ${t('openBook')}</a>` : ''}
-    ${sections}`;
+    ${sections}<div class="actions" id="around"></div>`;
+  const m = /^bible_(\d+)_(\d+)$/.exec(p.id);
+  if (m) C.getIndex('bible').then(all => {
+    const at = all.findIndex(i => i.id === p.id), box = $('#around');
+    if (at < 0 || !box) return;
+    box.innerHTML = [[all[at - 1], '→ '], [all[at + 1], '← ']].filter(([i]) => i).map(([i, arrow]) => `<a class="btn" href="#/read/${esc(i.id)}">${arrow}${esc(i.title)}</a>`).join('');
+  });
   app().querySelectorAll('[data-l]').forEach(btn => btn.onclick = () => {
     const l = btn.dataset.l;
     if (visible.length === 1 && visible[0] === l) return; // لازم لغة واحدة على الأقل
