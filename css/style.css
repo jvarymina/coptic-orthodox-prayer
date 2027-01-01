@@ -72,3 +72,8 @@ body.admin{padding-bottom:16px}
 #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 18px;border-radius:20px;opacity:0;pointer-events:none;transition:.3s;max-width:90vw;z-index:9}
 #toast.show{opacity:1}
 .line+.line{margin-top:14px}.part .who{margin-bottom:6px}
+/* الخط الفاصل بين العمودين يتبع اتجاه الصفحة لا اتجاه اللغة */
+.cols.n2>div+div{border-inline-start:0;padding-inline-start:0}
+[dir=rtl] .cols.n2>div+div{border-right:2px solid var(--accent);padding-right:10px}
+[dir=ltr] .cols.n2>div+div{border-left:2px solid var(--accent);padding-left:10px}
+.cols:not(.n2)>div+div{border-top:1px solid var(--accent)}
